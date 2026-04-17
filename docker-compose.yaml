@@ -1,0 +1,69 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-stable
+    container_name: litellm_proxy
+    ports:
+      - "4000:4000"
+    # 關於 LLM Model 的設定，有加入的話會去找 congig.yaml 
+    # volumes:
+    #   - ./litellm-config.yaml:/app/config.yaml
+    # command: ["--config", "/app/config.yaml", "--detailed_debug"]
+    environment:
+      DATABASE_URL: "postgresql://admin:admin123456@litellm_db:5432/litellm"
+      STORE_MODEL_IN_DB: "True"
+      LITELLM_MASTER_KEY: "sk-2025"  # 你的 master key
+      LITELLM_SALT_KEY: "123456789"  # 用來加密 API keys
+      UI_USERNAME: "admin"
+      UI_PASSWORD: "admin123456"
+    # 關於環境變數的設定，有加入的話可以引入 env 的值
+    # env_file:
+    #   - .env
+    depends_on:
+      litellm_db:
+        condition: service_healthy
+    networks:
+      - litellm_network
+
+  litellm_db:
+    image: postgres:16
+    restart: always
+    container_name: litellm_postgres
+    environment:
+      POSTGRES_DB: litellm
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: admin123456
+    ports:
+      - "5433:5432"  # 改用 5433 避免跟 MLflow 的 5432 衝突
+    volumes:
+      - litellm_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # 用 user = postgres 去測試能不能連到 litellm 這個 DB
+      test: ["CMD-SHELL", "pg_isready -d litellm -U admin"]
+      interval: 2s
+      timeout: 5s
+      retries: 10
+    networks:
+      - litellm_network
+
+  litellm_pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: litellm_pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: "admin@google.com"
+      PGADMIN_DEFAULT_PASSWORD: "admin"
+    ports:
+      - "5051:80"          # ⭐ 換 port，避免與 MLflow 的 pgAdmin 衝突
+    depends_on:
+      - litellm_db
+    networks:
+      - litellm_network
+
+
+
+networks:
+  litellm_network:
+    driver: bridge
+
+volumes:
+  litellm_postgres_data:
+    name: litellm_postgres_data

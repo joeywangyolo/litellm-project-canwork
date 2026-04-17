@@ -1,0 +1,20 @@
+model_list:
+  - model_name: "ollama-llama3.1"
+    litellm_params:
+      model: "ollama/llama3.1:latest"
+      api_base: "http://host.docker.internal:11434"
+
+  # 向量模型（Embedding）- 新增這個
+  - model_name: "ollama-embedding"
+    litellm_params:
+      model: "ollama/nomic-embed-text"
+      api_base: "http://host.docker.internal:11434"
+
+# ui: true
+
+general_settings:
+  master_key: "sk-1234"   # 登入 UI 時直接使用這個 key
+
+# 全域環境變數設定
+litellm_settings:
+  drop_params: true  # 正確的位置
